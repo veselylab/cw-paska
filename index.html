@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>CW páska</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Poslouchá mikrofonem telegrafii a píše ji jako text.">
+<meta name="theme-color" content="#f5e39b" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#d8c67c" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CW páska">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0AgMAAABAo+6hAAAADFBMVEX145vOMSUmI2UdGmPhuMv8AAABIklEQVR42u2YMVLDMBBFnxxTARkfgMI9FDmCj5CG++QIHIUj+Ag09MkMBwiBNOB4KSwLWyRMVFAw/n9GM/b6ebWypV3LzkhQhmjRokWLFi1a9H+mJUmSpi53PnoPmXl9dKZba7uDy/6Ctavg14X95aYEsgO8FgCDfWdnuFgO8/cNwDUwB5gNQpgDUIyy/Qxg0Q/lKh6bq07UhhooY0MeVZKVb6HfoBJYptQdF1epyrefKnwgZ/suUmhXpdD5H9biJom2OimSbUzXvh1FmyTfxm/zZDtE18DjKd+VB0aGZkwfAJ76Tt/jKKwe0S8Ab8Au3Ou1C7EF+rMEaO+wbgJ9Lx57CC8oj1LEc3++d0efiiRJ0sS/q/RvXbRo0aJFixY9IfoLX2VG8Q4gyRYAAAAASUVORK5CYII=">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14122b);--ink:light-dark(#1d1a63,#ebe8fb);--dim:light-dark(#5d5a8c,#a6a1cf);--line:light-dark(#dcdaee,#322e5c);--tape:light-dark(#f5e39b,#d8c67c);--pen:#1d1a63;--hot:light-dark(#d5281b,#ff6a55);--btn:light-dark(#1d1a63,#ebe8fb);--btnink:light-dark(#ffffff,#14122b)}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;background:var(--bg)}
+body{margin:0;position:fixed;inset:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Avenir Next",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+canvas{display:block;width:100%}
+#top{background:var(--tape);padding-top:env(safe-area-inset-top,0px);flex:none}
+#tape{height:112px;color:var(--pen)}
+#read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px 20px 6px;flex:none}
+#read div{font:700 30px/1 "DIN Alternate","Avenir Next Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#read small{font:500 14px "Avenir Next",system-ui,sans-serif;color:var(--dim);margin-left:4px}
+#spec{height:54px;color:var(--dim);cursor:crosshair;touch-action:none;flex:none}
+#note{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 20px;min-height:44px;color:var(--dim);font-size:15px;border-bottom:1px solid var(--line);flex:none}
+#auto{color:var(--hot);font-weight:600;min-height:44px;padding-left:12px;white-space:nowrap}
+#out{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 20px 24px;font:700 27px/1.32 "DIN Alternate","Avenir Next",system-ui,sans-serif;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+#out p{margin:0 0 14px}
+#out time{display:block;font:500 13px/1.5 "Avenir Next",system-ui,sans-serif;color:var(--dim)}
+#out .draft{color:var(--dim)}
+#out.code{font:700 22px/1.5 ui-monospace,Menlo,monospace}
+#hint{font:500 17px/1.5 "Avenir Next",system-ui,sans-serif;color:var(--dim);max-width:32ch}
+#bar{flex:none;padding:4px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+#bar div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#bar div button{min-height:46px;font-weight:600;font-size:15px}
+#bar div button:first-child{text-align:left}#bar div button:last-child{text-align:right}
+#bar button:disabled{color:var(--dim);opacity:.55}
+#go{width:100%;min-height:60px;border-radius:14px;background:var(--btn);color:var(--btnink);font-size:19px;font-weight:700}
+#go.on{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+[hidden]{display:none!important}
+@media(min-width:700px){#read,#note,#out,#bar{padding-inline:max(20px,calc(50vw - 360px))}}
+@media(max-height:560px){#tape{height:76px}#spec{display:none}#read{padding-top:8px}#read div{font-size:22px}#go{min-height:46px}}
+</style>
+</head>
+<body>
+<header id="top"><canvas id="tape" role="img" aria-label="Páska s právě zachycenými značkami"></canvas></header>
+<section id="read" aria-label="Měření">
+  <div><span id="hz">–</span><small>Hz</small></div>
+  <div><span id="wpm">–</span><small>WPM</small></div>
+  <div><span id="db">–</span><small>dB SNR</small></div>
+</section>
+<canvas id="spec" tabindex="0" role="slider" aria-label="Sledovaný tón v Hz" aria-valuemin="300" aria-valuemax="1300"></canvas>
+<div id="note"><span id="msg" role="status">Mikrofon je vypnutý.</span><button id="auto" hidden>Zpět na auto</button></div>
+<main id="out"><p id="hint">Dej telefon k reproduktoru rádia a klepni na Poslouchat. Tón i rychlost si najdu sám.</p></main>
+<footer id="bar">
+  <div><button id="clr">Smazat</button><button id="mode" aria-pressed="false">Ukázat ·−</button><button id="cpy">Kopírovat</button></div>
+  <button id="go">Poslouchat</button>
+</footer>
+<script src="dekoder.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
